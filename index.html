@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第二冊第八課 生詞複習</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --bg: #f5f7fa;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        nav {
+            width: 100%;
+            background: var(--primary);
+            padding: 15px 0;
+            text-align: center;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .container {
+            width: 90%;
+            max-width: 500px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .tab-buttons {
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 25px;
+            margin: 5px;
+            transition: 0.3s;
+        }
+
+        .btn-main { background: var(--primary); color: white; }
+        .btn-alt { background: #e0e0e0; color: #333; }
+        .active { background: var(--secondary) !important; color: white; }
+
+        /* Flashcard Styles */
+        .card-container {
+            perspective: 1000px;
+            height: 250px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border-radius: 15px;
+        }
+
+        .card.is-flipped { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+            border-radius: 15px;
+            background: var(--card-bg);
+        }
+
+        .card-front { font-size: 32px; font-weight: bold; color: var(--primary); }
+        .card-back { 
+            font-size: 18px; 
+            transform: rotateY(180deg); 
+            background: #fff9e6;
+            line-height: 1.6;
+        }
+
+        /* Quiz Styles */
+        #quiz-area {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px;
+            margin: 10px 0;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+        }
+
+        .option-btn:hover { background: #e9ecef; }
+        
+        .score-board {
+            font-size: 20px;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h2>第二冊第八課 複習工具</h2>
+</nav>
+
+<div class="container">
+    <div class="tab-buttons">
+        <button id="show-flash" class="btn-main active" onclick="switchMode('flash')">字卡模式</button>
+        <button id="show-quiz" class="btn-main" onclick="switchMode('quiz')">測驗模式</button>
+    </div>
+
+    <div id="flash-mode">
+        <div class="card-container" onclick="this.querySelector('.card').classList.toggle('is-flipped')">
+            <div class="card" id="current-card">
+                <div class="card-face card-front" id="word-display">生詞</div>
+                <div class="card-face card-back" id="sentence-display">例句</div>
+            </div>
+        </div>
+        <div style="display: flex; justify-content: space-between;">
+            <button class="btn-alt" onclick="prevCard()">上一個</button>
+            <span id="card-progress">1 / 40</span>
+            <button class="btn-alt" onclick="nextCard()">下一個</button>
+        </div>
+    </div>
+
+    <div id="quiz-mode" class="hidden">
+        <div class="score-board">目前得分：<span id="score">0</span> / 100</div>
+        <div id="quiz-area">
+            <p id="quiz-question" style="font-size: 18px; margin-bottom: 20px;"></p>
+            <div id="quiz-options"></div>
+        </div>
+        <div id="quiz-finished" class="hidden">
+            <h3>🎉 恭喜完成測驗！</h3>
+            <p>你得到了 100 分！</p>
+            <button class="btn-main" onclick="startQuiz()">再測一次</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = [
+        {word: "貼紙", sent: "在便利商店買多少錢的東西，才可以換一張貼紙？"},
+        {word: "貼", sent: "孩子把貼紙貼在書上。"},
+        {word: "豆漿", sent: "美國人早上喜歡喝咖啡，台灣人習慣喝豆漿。"},
+        {word: "盒", sent: "我買了一盒巧克力，你要不要吃一個？"},
+        {word: "盒子", sent: "那個盒子裡裝了一個史努比娃娃。"},
+        {word: "店員", sent: "7-11的店員總是很客氣地幫客人算錢。"},
+        {word: "滿", sent: "等你滿十八歲，就可以開車了。"},
+        {word: "連", sent: "他太累了，連澡也沒洗，就睡著了。"},
+        {word: "娃娃", sent: "他的床上放著很多娃娃，每天跟他們一起睡覺。"},
+        {word: "得到", sent: "他的成績很好，所以得到了學校的獎學金。"},
+        {word: "海報", sent: "我在路上看到了跨年演唱會的海報，很想去參加。"},
+        {word: "吸引", sent: "那個孩子在公園大哭，吸引了所有人的注意。"},
+        {word: "商人", sent: "那個商人每天忙著做生意，開了好幾家商店。"},
+        {word: "心理", sent: "老闆要了解顧客的心理，生意才能做得好。"},
+        {word: "尺", sent: "上數學課的時候要用尺，可是我忘了帶，所以不知道那條線有多長。"},
+        {word: "牙刷", sent: "我去朋友家跨年的那天晚上，忘了帶牙刷，只好去超商買了一把。"},
+        {word: "卡通", sent: "現在的孩子喜歡看什麼卡通？"},
+        {word: "人物", sent: "你小時候看卡通，最喜歡哪一個卡通人物呢？"},
+        {word: "喜愛", sent: "我喜愛到世界各國去旅行，因為旅行讓我很開心。"},
+        {word: "只好", sent: "他忽然覺得不舒服，只好請假回家休息。"},
+        {word: "花", sent: "你是學生，應該多念書，別花那麼多時間上網玩遊戲。"},
+        {word: "為了", sent: "他為了學中文來台灣。"},
+        {word: "顧客", sent: "7-11這個星期有特別的活動，吸引了很多顧客去買東西。"},
+        {word: "變成", sent: "我跟他十幾年沒見面了，不知道他現在變成什麼樣子了？"},
+        {word: "所有", sent: "這家店所有的商品，我都喜歡。"},
+        {word: "類", sent: "像卡通人物或是可愛動物這類的書是給孩子看的。"},
+        {word: "影響", sent: "天氣對人的身體健康有很大的影響。"},
+        {word: "增加", sent: "考試快到了，他怕考不好，所以想增加念書的時間，好好準備。"},
+        {word: "紀念", sent: "旅行時，我很喜歡照相，那時候照的相片就是最好的紀念。"},
+        {word: "變", sent: "她年輕的時候，眼睛又大又漂亮，現在變老了，沒那麼好看了。"},
+        {word: "打瞌睡", sent: "你得早點兒去睡覺，如果你上課時打瞌睡，老師會非常生氣的。"},
+        {word: "以為", sent: "我以為今天會下雨，沒想到天氣這麼好。"},
+        {word: "發生", sent: "他們昨天都說要參加今天的活動，為什麼忽然都不來了？發生了什麼事？"},
+        {word: "連續劇", sent: "我不愛看連續劇，因為我覺得一直看電視很無聊。"},
+        {word: "關係", sent: "這件事跟你有什麼關係？你為什麼問那麼多問題？"},
+        {word: "化妝品", sent: "女孩子愛漂亮，所以常常買化妝品，可是有些不便宜。"},
+        {word: "遊學", sent: "放暑假的時候，我打算去美國遊學兩個月，看看風景、練習英文。"},
+        {word: "保養", sent: "雖然李先生已經六十五歲了，但是他很注意保養，所以他看起來很年輕，也很少生病。"},
+        {word: "平常", sent: "一般人都喜歡流行的新東西，這是很平常的事情。"},
+        {word: "方式", sent: "每個人學習的方式都不同，有的人要多聽，有的人要多看，還有的人一定要做做看。"},
+        {word: "改變", sent: "王小姐出國留學後，個性有沒有什麼改變？"}
+    ];
+
+    let currentCardIndex = 0;
+    let score = 0;
+    let quizPool = [];
+    let currentQuizItem = null;
+
+    //切換模式
+    function switchMode(mode) {
+        document.getElementById('flash-mode').classList.toggle('hidden', mode !== 'flash');
+        document.getElementById('quiz-mode').classList.toggle('hidden', mode !== 'quiz');
+        document.getElementById('show-flash').classList.toggle('active', mode === 'flash');
+        document.getElementById('show-quiz').classList.toggle('active', mode === 'quiz');
+        if(mode === 'quiz') startQuiz();
+    }
+
+    // Flashcard Functions
+    function updateCard() {
+        const card = document.getElementById('current-card');
+        card.classList.remove('is-flipped');
+        setTimeout(() => {
+            document.getElementById('word-display').innerText = data[currentCardIndex].word;
+            document.getElementById('sentence-display').innerText = data[currentCardIndex].sent;
+            document.getElementById('card-progress').innerText = `${currentCardIndex + 1} / ${data.length}`;
+        }, 150);
+    }
+
+    function nextCard() {
+        currentCardIndex = (currentCardIndex + 1) % data.length;
+        updateCard();
+    }
+
+    function prevCard() {
+        currentCardIndex = (currentCardIndex - 1 + data.length) % data.length;
+        updateCard();
+    }
+
+    // Quiz Functions
+    function startQuiz() {
+        score = 0;
+        quizPool = [...data].sort(() => Math.random() - 0.5);
+        document.getElementById('score').innerText = score;
+        document.getElementById('quiz-area').classList.remove('hidden');
+        document.getElementById('quiz-finished').classList.add('hidden');
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        if (score >= 100) {
+            document.getElementById('quiz-area').classList.add('hidden');
+            document.getElementById('quiz-finished').classList.remove('hidden');
+            return;
+        }
+
+        currentQuizItem = quizPool.pop();
+        // 如果池子空了重新洗牌（確保不重複直到 100 分）
+        if (!currentQuizItem) {
+            quizPool = [...data].sort(() => Math.random() - 0.5);
+            currentQuizItem = quizPool.pop();
+        }
+
+        const questionText = currentQuizItem.sent.replace(currentQuizItem.word, "（ ____ ）");
+        document.getElementById('quiz-question').innerText = questionText;
+
+        // 生成選項
+        let options = [currentQuizItem.word];
+        while (options.length < 4) {
+            let randomWord = data[Math.floor(Math.random() * data.length)].word;
+            if (!options.includes(randomWord)) options.push(randomWord);
+        }
+        options.sort(() => Math.random() - 0.5);
+
+        const optionsDiv = document.getElementById('quiz-options');
+        optionsDiv.innerHTML = '';
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected) {
+        if (selected === currentQuizItem.word) {
+            score += 5;
+            document.getElementById('score').innerText = score;
+            if(score < 100) nextQuestion();
+            else nextQuestion(); // 觸發完成畫面
+        } else {
+            alert(`答錯了，再試試看！正確答案是：${currentQuizItem.word}`);
+        }
+    }
+
+    // 初始化第一張卡片
+    updateCard();
+
+</script>
+
+</body>
+</html>
